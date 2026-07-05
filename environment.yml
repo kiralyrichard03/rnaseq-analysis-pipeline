@@ -1,0 +1,17 @@
+name: rnaseq-pipeline
+channels:
+  - bioconda
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.11
+  - snakemake>=7.32
+  - fastqc
+  - star
+  - subread
+  - samtools
+  - r-base>=4.3
+  - bioconductor-deseq2
+  - r-ggplot2
+  - r-pheatmap
+  - sra-tools

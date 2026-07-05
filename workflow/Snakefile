@@ -1,0 +1,111 @@
+"""RNA-seq analysis pipeline: FastQC -> STAR -> featureCounts -> DESeq2."""
+
+import csv
+from pathlib import Path
+
+configfile: "config/config.yaml"
+
+SAMPLES = []
+CONDITIONS = {}
+with open("data/samplesheet.csv") as handle:
+    reader = csv.DictReader(handle)
+    for row in reader:
+        SAMPLES.append(row["sample"])
+        CONDITIONS[row["sample"]] = row["condition"]
+
+RAW_R1 = {
+    row["sample"]: row["fastq_r1"]
+    for row in csv.DictReader(open("data/samplesheet.csv"))
+}
+RAW_R2 = {
+    row["sample"]: row["fastq_r2"]
+    for row in csv.DictReader(open("data/samplesheet.csv"))
+}
+
+
+rule all:
+    input:
+        expand("results/fastqc/{sample}_R1_fastqc.html", sample=SAMPLES),
+        expand("results/fastqc/{sample}_R2_fastqc.html", sample=SAMPLES),
+        expand("results/star/{sample}.sorted.bam", sample=SAMPLES),
+        "results/counts/gene_counts.txt",
+        "results/deseq2/deseq2_results.csv",
+        "results/deseq2/pca_plot.png",
+        "results/deseq2/volcano_plot.png",
+
+
+rule fastqc:
+    input:
+        r1=lambda wildcards: RAW_R1[wildcards.sample],
+        r2=lambda wildcards: RAW_R2[wildcards.sample],
+    output:
+        r1_html="results/fastqc/{sample}_R1_fastqc.html",
+        r2_html="results/fastqc/{sample}_R2_fastqc.html",
+    params:
+        outdir="results/fastqc",
+    shell:
+        """
+        mkdir -p {params.outdir}
+        fastqc -o {params.outdir} {input.r1} {input.r2}
+        """
+
+
+rule star_align:
+    input:
+        r1=lambda wildcards: RAW_R1[wildcards.sample],
+        r2=lambda wildcards: RAW_R2[wildcards.sample],
+        index=config["paths"]["star_index"],
+    output:
+        bam="results/star/{sample}.sorted.bam",
+    params:
+        prefix="results/star/{sample}.",
+        threads=config["star"]["threads"],
+    shell:
+        """
+        mkdir -p results/star
+        STAR --runThreadN {params.threads} \
+            --genomeDir {input.index} \
+            --readFilesIn {input.r1} {input.r2} \
+            --readFilesCommand zcat \
+            --outSAMtype BAM SortedByCoordinate \
+            --outFileNamePrefix {params.prefix}
+        mv {params.prefix}Aligned.sortedByCoord.out.bam {output.bam}
+        """
+
+
+rule featurecounts:
+    input:
+        bams=expand("results/star/{sample}.sorted.bam", sample=SAMPLES),
+        gtf=config["paths"]["gtf"],
+    output:
+        counts="results/counts/gene_counts.txt",
+    params:
+        strand=config["featurecounts"]["strand"],
+    shell:
+        """
+        mkdir -p results/counts
+        featureCounts -T 4 -p -s {params.strand} -a {input.gtf} \
+            -o {output.counts} {input.bams}
+        """
+
+
+rule deseq2_analysis:
+    input:
+        counts="results/counts/gene_counts.txt",
+        samplesheet="data/samplesheet.csv",
+    output:
+        results="results/deseq2/deseq2_results.csv",
+        dds="results/deseq2/dds.rds",
+    script:
+        "scripts/deseq2_analysis.R"
+
+
+rule plot_pca_volcano:
+    input:
+        results="results/deseq2/deseq2_results.csv",
+        dds="results/deseq2/dds.rds",
+    output:
+        pca="results/deseq2/pca_plot.png",
+        volcano="results/deseq2/volcano_plot.png",
+    script:
+        "scripts/plot_pca_volcano.R"

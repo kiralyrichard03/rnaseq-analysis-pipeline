@@ -1,0 +1,31 @@
+# RNA-seq pipeline configuration
+
+project_name: rnaseq-analysis-pipeline
+
+paths:
+  raw_dir: data/raw
+  results_dir: results
+  star_index: data/reference/star_index
+  gtf: data/reference/annotation.gtf
+
+star:
+  threads: 4
+  out_filter_multimap_nmax: 20
+
+featurecounts:
+  feature_type: exon
+  attribute: gene_id
+  strand: 0
+
+deseq2:
+  design: "~ condition"
+  contrast:
+    numerator: treatment
+    denominator: control
+  padj_threshold: 0.05
+  lfc_threshold: 1.0
+
+dataset:
+  geo_accession: GSE60450
+  organism: Drosophila melanogaster
+  description: Pasilla knockdown RNA-seq (4 of 12 samples for demo)
