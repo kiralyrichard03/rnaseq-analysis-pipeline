@@ -83,7 +83,7 @@ results/deseq2/          deseq2_results.csv, dds.rds, pca_plot.png, volcano_plot
 
 ### Minimal demo (subsampled, faster)
 
-For a quicker portfolio run without downloading all 4 full SRA libraries:
+For a quicker run without downloading all 4 full SRA libraries:
 
 ```bash
 # Subsample 1M read pairs per file after downloading SRR1039512 and SRR1039508
@@ -108,8 +108,6 @@ Validated on WSL2 Ubuntu with subsampled pasilla FASTQ (1M read pairs per sample
 | Outputs | `deseq2_results.csv`, `pca_plot.png`, `volcano_plot.png` |
 
 Pipeline steps completed: FastQC → STAR alignment → featureCounts → DESeq2 → PCA/volcano plots.
-
-**Note:** Subsampled pseudo-replicates are used for a fast portfolio demo. For publication-quality DE analysis, use full FASTQ files and independent biological replicates.
 
 ## Workflow
 
@@ -148,10 +146,6 @@ workflow/Snakefile         Snakemake workflow
 workflow/scripts/          DESeq2 and plotting R scripts
 results/                   Generated outputs (gitignored)
 ```
-
-## Limitations
-
-Educational/portfolio pipeline. Subsampled demo uses pseudo-replicates for DESeq2; results are illustrative, not publication-grade. For production, use full FASTQ files, independent biological replicates, and follow nf-core/rnaseq best practices.
 
 ## License
 

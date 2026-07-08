@@ -1,5 +1,4 @@
 # PCA and volcano plots from DESeq2 results
-# Snakemake script — robust fallbacks for subsampled demo data
 
 suppressPackageStartupMessages({
   library(DESeq2)
